@@ -1,0 +1,54 @@
+# EdgeVibe
+
+[![CI](https://github.com/roninjin10/edgevibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/edgevibe/actions/workflows/ci.yml)
+
+Write a Cloudflare Worker in a `.edge` file. EdgeVibe checks the route contract, storage bindings, platform dependencies and bundle budget, then emits one Fetch module that runs on workerd, Node 24 and Bun. Its request handlers are Effect 4 programs. Socket-free tests supply the same services from memory.
+
+```vibe
+worker Greetings {
+  compatibilityDate "2026-10-01";
+  maxBundleKb 250;
+}
+binding KV MESSAGES
+schema error Missing { id: string }
+
+route GET "/hello/:id" (path: { id: string }) -> string ! Missing @ 404 {
+  const text = try (try env.MESSAGES).get(path.id)
+  if (text === null) throw new Missing({ id: path.id })
+  return text
+}
+```
+
+## Run the examples
+
+From the repository root with Node 24 installed, run the following commands.
+
+```sh
+npm ci
+npm test
+node test/parity.mjs memory
+node test/parity.mjs node
+bun test/parity.mjs bun
+node test/parity.mjs workerd
+```
+
+`npm test` builds both examples. The four contract runners load those same bytes. The workerd run launches Miniflare, initializes D1, writes KV entries and R2 objects, streams binary data back and dispatches a scheduled event. All test data and credentials are local fixtures.
+
+| Example | Requests and storage |
+| --- | --- |
+| [Shortlinks](examples/shortlinks.edge) | Create a link, follow a redirect and read click counts. A D1 primary key enforces uniqueness. KV caches the destination. A cron removes analytics older than one day. |
+| [Asset Vault](examples/asset-vault.edge) | Upload up to 64 KiB, address R2 bytes by SHA-256, sign KV metadata with HMAC-SHA256 and stream the verified object. |
+
+## CLI
+
+```sh
+node bin/edgevibe.mjs lower examples/shortlinks.edge
+node bin/edgevibe.mjs check examples/*.edge
+node bin/edgevibe.mjs build examples/asset-vault.edge
+node bin/edgevibe.mjs inspect examples/asset-vault.edge
+node bin/edgevibe.mjs prompt
+```
+
+A single entry builds to `dist/worker.js`. Multiple entries build into `dist/<stem>/`. Each directory contains the Worker, its type declarations, Wrangler configuration, memory adapter and a manifest with raw size, gzip size and SHA-256. The package can be installed from an `npm pack` tarball.
+
+See the [language guide](docs/language.md), [sandbox measurements](docs/evidence/README.md) and [coding-agent skill](SKILL.md).

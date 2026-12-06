@@ -19,8 +19,8 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - name: Build Workers and test compiler and Effect layers
+        run: npm test
       - name: In-memory HTTP contract
         run: node test/parity.mjs memory
       - name: Node 24 HTTP server
@@ -29,6 +29,8 @@ jobs:
         run: bun test/parity.mjs bun
       - name: Cloudflare workerd with local D1, R2 and KV
         run: node test/parity.mjs workerd
+      - name: Install and use the packed CLI in a clean consumer
+        run: bash test/package.sh
       - uses: actions/upload-artifact@v6
         with:
           name: worker-evidence

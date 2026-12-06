@@ -29,7 +29,7 @@
   ],
   "scripts": {
     "build": "node bin/edgevibe.mjs build examples/shortlinks.edge examples/asset-vault.edge",
-    "test": "node --test test/*.test.mjs"
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
     "@effect/sql-d1": "4.2.0",
