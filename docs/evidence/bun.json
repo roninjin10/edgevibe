@@ -1,0 +1,22 @@
+{
+  "runtime": "bun",
+  "engine": "1.4.4",
+  "bundles": {
+    "shortlinks": {
+      "rawBytes": 194797,
+      "gzipBytes": 65945,
+      "sha256": "4e2425f01cbb64ed0d3899a745c35c25c0d1396821b5606af0a009c248d7ffab"
+    },
+    "asset-vault": {
+      "rawBytes": 138825,
+      "gzipBytes": 46479,
+      "sha256": "eb7c701ab413f64a462152cda11b632a00b19ea3dfaf3c961427f1c92491f377"
+    }
+  },
+  "timingMs": {
+    "contract": 51.999,
+    "statsP50": 1.463,
+    "statsP95": 3.637
+  },
+  "requests": 12
+}
