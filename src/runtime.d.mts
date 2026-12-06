@@ -29,4 +29,4 @@ export declare function signMetadata(secret: string, text: string): Effect.Effec
 export declare function verifyMetadata(secret: string, text: string, signature: string): Effect.Effect<boolean>
 export declare function readBytes(request: Request, limit: number): Effect.Effect<Uint8Array | null>
 export interface Binding<Id,Shape> {name:string;kind:string;tag:Context.Key<Id,Shape>;adapt:(raw:any)=>Shape}
-export declare function fromCloudflareEnv<B extends readonly Binding<any,any>[]>(bindings:B, env:Record<string,unknown>): Layer.Layer<Context.Service.Identifier<B[number]["tag"]>>
+export declare function fromCloudflareEnv<B extends readonly Binding<any,any>[]>(bindings:B, env:Record<string,unknown>): Layer.Layer<B[number] extends Binding<infer I,any> ? I : never>

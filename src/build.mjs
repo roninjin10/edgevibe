@@ -47,7 +47,7 @@ function entry(data, generated) {
     "import {worker} from "+json(own("./worker.mjs")),
     "import {kv,r2,cache,variable} from "+json(own("./bindings.mjs")),
     "import {database} from "+json(own("./database.mjs")),
-    "export default worker(["+bindings+"],["+routes+"],["+crons+"]);"
+    "export default worker(["+bindings+"],["+routes+"],["+crons+"],app);"
   ].join("\n")
 }
 
@@ -63,7 +63,7 @@ function wrangler({worker,bindings,crons}) {
     if (kind==="D1") lines.push("database_name = "+json(resource))
   }
   const vars=bindings.filter(b=>b.kind==="Var")
-  if (vars.length) lines.push("","# Supply string bindings through Wrangler vars or secrets: "+vars.map(b=>b.name).join(", "))
+  if (vars.length) lines.push("","[secrets]","required = "+json(vars.map(b=>b.name)))
   if (crons.length) lines.push("","[triggers]","crons = "+json([...new Set(crons.map(c=>c.schedule))]))
   return lines.join("\n")+"\n"
 }
@@ -125,7 +125,25 @@ export async function compile(file, output) {
     if (!declaration) throw new Error("Vibe emitted no public declaration")
     mkdirSync(output,{recursive:true})
     const {worker,bindings,routes,crons}=data
-    const artifacts={"worker.js":contents,"wrangler.toml":wrangler(data),"manifest.json":json({worker,bindings,routes,crons,size},null,2)+"\n",[basename(file,".edge")+".d.vibe.ts"]:read(declaration)}
+    const appType='typeof import("./'+basename(file,".edge")+'.d.vibe.js")'
+    const workerType=[
+      'import type { Layer } from "effect"',
+      'import type { __EdgeRequirements } from "./'+basename(file,".edge")+'.d.vibe.js"',
+      'declare const worker: {',
+      '  application: '+appType,
+      '  fromCloudflareEnv(env: Record<string,unknown>): Layer.Layer<__EdgeRequirements>',
+      '  fetch(request: Request, env: Record<string,unknown>): Promise<Response>',
+      '  scheduled(event: {cron:string}, env: Record<string,unknown>): Promise<void>',
+      '}','export default worker',''
+    ].join("\n")
+    const memoryHost=[
+      'import worker from "./worker.js"',
+      'import { memoryEnv as makeEnv, memoryLayer as makeLayer, closeMemoryEnv } from "edgevibe/memory"',
+      'export const memoryEnv = options => makeEnv(worker.bindings,options)',
+      'export const memoryLayer = options => makeLayer(worker.bindings,options)',
+      'export {closeMemoryEnv}',''
+    ].join("\n")
+    const artifacts={"worker.js":contents,"worker.d.ts":workerType,"memory.mjs":memoryHost,"wrangler.toml":wrangler(data),"manifest.json":json({worker,bindings,routes,crons,size},null,2)+"\n",[basename(file,".edge")+".d.vibe.ts"]:read(declaration)}
     for (const [name,value] of Object.entries(artifacts)) {
       const target=join(output,name), tmp=target+"."+randomUUID()
       try {writeFileSync(tmp,value);renameSync(tmp,target)} finally {rmSync(tmp,{force:true})}

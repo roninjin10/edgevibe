@@ -3,20 +3,20 @@
   "engine": "v24.22.2",
   "bundles": {
     "shortlinks": {
-      "rawBytes": 194797,
-      "gzipBytes": 65945,
-      "sha256": "4e2425f01cbb64ed0d3899a745c35c25c0d1396821b5606af0a009c248d7ffab"
+      "rawBytes": 195058,
+      "gzipBytes": 66112,
+      "sha256": "53e49388f0dac5b56dee21189a117f9a7fb2c589a66c78fe3d5f44e267533c96"
     },
     "asset-vault": {
-      "rawBytes": 138825,
-      "gzipBytes": 46479,
-      "sha256": "eb7c701ab413f64a462152cda11b632a00b19ea3dfaf3c961427f1c92491f377"
+      "rawBytes": 139109,
+      "gzipBytes": 46618,
+      "sha256": "f6972704c1bf48785ad1af107cef44218cd3f6fd693a3ef2d48ba5a612eac93e"
     }
   },
   "timingMs": {
-    "contract": 91.578,
-    "statsP50": 1.493,
-    "statsP95": 2.101
+    "contract": 96.759,
+    "statsP50": 2.161,
+    "statsP95": 2.736
   },
   "requests": 12
 }

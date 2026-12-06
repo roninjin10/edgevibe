@@ -4,7 +4,6 @@ import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { createHash } from "node:crypto"
 import { contract, ddlPath, secret } from "./contract.mjs"
-import { memoryEnv } from "../src/memory.mjs"
 import { serve } from "../src/node.mjs"
 
 function readFileVersion(pkg) {return JSON.parse(readFileSync(new URL(import.meta.resolve(pkg+"/package.json")),"utf8")).version}
@@ -36,8 +35,9 @@ try {
       envs.push(mf)
     } else {
       const {default:worker}=await import(pathToFileURL(file))
-      const env=memoryEnv(bindings,{vars:{SIGNING_KEY:secret},ddl:{ANALYTICS:ddl}})
-      if (env.ANALYTICS) cleanups.push(()=>env.ANALYTICS.close())
+      const {memoryEnv,closeMemoryEnv}=await import(pathToFileURL(resolve(dir,"memory.mjs")))
+      const env=memoryEnv({vars:{SIGNING_KEY:secret},ddl:{ANALYTICS:ddl}})
+      cleanups.push(()=>closeMemoryEnv(env))
       envs.push(env); handlers.push(worker)
       if (mode==="memory") clients.push(req=>worker.fetch(req,env))
       else {

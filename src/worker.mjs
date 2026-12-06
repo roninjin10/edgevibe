@@ -52,9 +52,11 @@ function match(parts,segments) {
 }
 const json=(value,status)=>Response.json(value,{status})
 
-export function worker(bindings,routes,crons) {
+export function worker(bindings,routes,crons,application) {
   const table=routes.map(routeMatcher).sort((a,b)=>b.staticCount-a.staticCount)
   return {
+    application, bindings,
+    fromCloudflareEnv: env=>fromCloudflareEnv(bindings,env),
     async fetch(request,env) {
       const url=new URL(request.url)
       let segments

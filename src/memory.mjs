@@ -1,4 +1,6 @@
 // This entry is imported by test/host code only. The Worker never imports it.
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import { fromCloudflareEnv } from "./bindings.mjs"
 const sqlite = typeof Bun === "undefined" ? await import("node:sqlite") : await import("bun:sqlite")
 
@@ -39,6 +41,10 @@ export function memoryEnv(bindings,{vars={},ddl={}}={}) {
   }
   return env
 }
+export function closeMemoryEnv(env) {
+  for (const service of Object.values(env)) service?.close?.()
+}
 export function memoryLayer(bindings, options) {
-  return fromCloudflareEnv(bindings,memoryEnv(bindings,options))
+  const acquire=Effect.acquireRelease(Effect.sync(()=>memoryEnv(bindings,options)),env=>Effect.sync(()=>closeMemoryEnv(env)))
+  return Layer.unwrap(Effect.map(acquire,env=>fromCloudflareEnv(bindings,env)))
 }
