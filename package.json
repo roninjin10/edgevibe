@@ -1,0 +1,42 @@
+{
+  "name": "edgevibe",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A portable Cloudflare Workers dialect for VibeLang and Effect",
+  "repository": "github:roninjin10/edgevibe",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "edgevibe": "./bin/edgevibe.mjs"
+  },
+  "exports": {
+    "./compiler": "./src/compiler.mjs",
+    "./runtime": "./src/runtime.ts",
+    "./memory": "./src/memory.mjs",
+    "./node": "./src/node.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs",
+    "examples",
+    "SKILL.md"
+  ],
+  "scripts": {
+    "build": "node bin/edgevibe.mjs build examples/shortlinks.edge examples/asset-vault.edge",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "effect": "4.2.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vibelang": "0.0.16",
+    "vibelang-runtime": "0.0.16",
+    "vibelang-unplugin": "0.0.16"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260730.0"
+  }
+}
