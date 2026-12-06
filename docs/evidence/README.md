@@ -9,15 +9,17 @@ Each runner verified the SHA-256 of each Worker before executing the shared HTTP
 
 | Runtime | Engine | 12 requests (ms) | Warm p50 (ms) | Warm p95 (ms) |
 | --- | --- | ---: | ---: | ---: |
-| [memory](memory.json) | v24.22.2 | 55.579 | 0.844 | 1.216 |
-| [node](node.json) | v24.22.2 | 70.754 | 1.686 | 2.146 |
-| [bun](bun.json) | 1.4.4 | 42.724 | 1.183 | 1.897 |
-| [workerd](workerd.json) | 1.20261203.1 | 88.636 | 3.676 | 8.346 |
+| [memory](memory.json) | v24.22.2 | 38.727 | 0.637 | 0.846 |
+| [node](node.json) | v24.22.2 | 80.17 | 1.659 | 1.991 |
+| [bun](bun.json) | 1.4.4 | 41.279 | 1.095 | 1.462 |
+| [workerd](workerd.json) | 1.20261203.1 | 84.665 | 3.843 | 5.268 |
 
 | workerd timing (ms) | Miniflare ready | First dispatch after ready | Launch through first response |
 | --- | ---: | ---: | ---: |
-| shortlinks | 265.664 | 20.405 | 286.093 |
-| asset-vault | 162.862 | 6.09 | 168.983 |
+| shortlinks | 289.019 | 12.835 | 301.875 |
+| asset-vault | 163.534 | 5.442 | 168.999 |
+
+Seven further in-process contracts each started with fresh KV, R2 and SQLite stores in the initialized process. Median for all 12 requests was 5.611 ms. The memory JSON includes every sample.
 
 Startup is measured from Miniflare construction. First dispatch measures one HTTP round trip to an unmatched path after the runtime reports ready. Both measurements include host overhead. Warm latency measures GET /stats/manual through response decoding, including two SQLite queries. The reported p50 and p95 are the 13th and 24th sorted observations out of 25. Memory contract time excludes module loading, schema setup and test-runner startup.
 

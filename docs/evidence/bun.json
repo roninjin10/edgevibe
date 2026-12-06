@@ -14,9 +14,9 @@
     }
   },
   "timingMs": {
-    "contract": 42.724,
-    "statsP50": 1.183,
-    "statsP95": 1.897
+    "contract": 41.279,
+    "statsP50": 1.095,
+    "statsP95": 1.462
   },
   "requests": 12
 }

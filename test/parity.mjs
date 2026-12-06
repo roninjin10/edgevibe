@@ -147,6 +147,38 @@ try {
   samples.sort((a, b) => a - b)
   measurements.timingMs.statsP50 = samples[12]
   measurements.timingMs.statsP95 = samples[23]
+  if (mode === "memory") {
+    const adapters = await Promise.all(
+      names.map(
+        (name) => import(pathToFileURL(resolve("dist", name, "memory.mjs"))),
+      ),
+    )
+    const times = []
+    for (let i = 0; i < 7; i++) {
+      const fresh = adapters.map((adapter) =>
+        adapter.memoryEnv({
+          vars: { SIGNING_KEY: secret },
+          ddl: { ANALYTICS: ddl },
+        }),
+      )
+      try {
+        const clients = handlers.map(
+          (handler, index) => (request) => handler.fetch(request, fresh[index]),
+        )
+        const t = performance.now()
+        await contract(...clients)
+        times.push(ms(t))
+      } finally {
+        adapters.forEach((adapter, index) =>
+          adapter.closeMemoryEnv(fresh[index]),
+        )
+      }
+    }
+    measurements.freshMemoryContractMs = times
+    measurements.timingMs.freshMemoryContractMedian = [...times].sort(
+      (a, b) => a - b,
+    )[3]
+  }
   console.log(JSON.stringify(measurements, null, 2))
   mkdirSync("dist/evidence", { recursive: true })
   writeFileSync(

@@ -14,15 +14,15 @@
     }
   },
   "timingMs": {
-    "shortlinksRuntimeReady": 265.664,
-    "shortlinksFirstDispatch": 20.405,
-    "shortlinksLaunchToFirstResponse": 286.093,
-    "asset-vaultRuntimeReady": 162.862,
-    "asset-vaultFirstDispatch": 6.09,
-    "asset-vaultLaunchToFirstResponse": 168.983,
-    "contract": 88.636,
-    "statsP50": 3.676,
-    "statsP95": 8.346
+    "shortlinksRuntimeReady": 289.019,
+    "shortlinksFirstDispatch": 12.835,
+    "shortlinksLaunchToFirstResponse": 301.875,
+    "asset-vaultRuntimeReady": 163.534,
+    "asset-vaultFirstDispatch": 5.442,
+    "asset-vaultLaunchToFirstResponse": 168.999,
+    "contract": 84.665,
+    "statsP50": 3.843,
+    "statsP95": 5.268
   },
   "requests": 12
 }

@@ -71,6 +71,10 @@ const lines = [
       " |",
   ),
   "",
+  "Seven further in-process contracts each started with fresh KV, R2 and SQLite stores in the initialized process. Median for all 12 requests was " +
+    memory.timingMs.freshMemoryContractMedian +
+    " ms. The memory JSON includes every sample.",
+  "",
   "Startup is measured from Miniflare construction. First dispatch measures one HTTP round trip to an unmatched path after the runtime reports ready. Both measurements include host overhead. Warm latency measures GET /stats/manual through response decoding, including two SQLite queries. The reported p50 and p95 are the 13th and 24th sorted observations out of 25. Memory contract time excludes module loading, schema setup and test-runner startup.",
   "",
   "The checked-in records were produced inside a 4-vCPU Cloudflare Sandbox. Reproduce with npm test, then run node test/parity.mjs for memory, node and workerd, and bun test/parity.mjs bun. Run node test/summarize.mjs to compare the hashes and write this table to dist/evidence. GitHub Actions uploads the binaries alongside its own measurements.",
