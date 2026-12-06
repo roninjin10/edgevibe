@@ -1,0 +1,12 @@
+import { textResponse, readText } from "./response.ts"
+worker CachedGreeting { compatibilityDate "2026-10-01"; maxBundleKb 250; }
+binding Cache PAGES
+
+route GET "/greeting" (headers: { seed:string }, query: { name:string }) -> string {
+  const cache = try env.PAGES
+  const hit = try cache.match(request)
+  if (hit) return try readText(hit)
+  const message = query.name + ":" + headers.seed
+  try cache.put(request, try textResponse(message))
+  return message
+}
