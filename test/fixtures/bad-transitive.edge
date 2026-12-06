@@ -1,0 +1,3 @@
+import { readHost } from "./host.ts"
+worker Broken {}
+route GET "/" -> string { return try readHost() }

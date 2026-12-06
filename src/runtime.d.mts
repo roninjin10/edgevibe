@@ -22,8 +22,8 @@ export interface D1<Db extends {readonly sql: unknown; readonly tables: unknown}
   run<A,E>(query: Effect.Effect<A,E,SqlClient.SqlClient>): Effect.Effect<A>
 }
 
-export declare function streamResponse(body: ReadableStream<Uint8Array>, headers?: HeadersInit): Response
-export declare function redirect(url: string): Response
+export declare function streamResponse(body: ReadableStream<Uint8Array>, headers?: HeadersInit): Effect.Effect<Response>
+export declare function redirect(url: string): Effect.Effect<Response>
 export declare function sha256(bytes: Uint8Array): Effect.Effect<string>
 export declare function signMetadata(secret: string, text: string): Effect.Effect<string>
 export declare function verifyMetadata(secret: string, text: string, signature: string): Effect.Effect<boolean>

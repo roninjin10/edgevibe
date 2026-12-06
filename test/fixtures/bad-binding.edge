@@ -1,0 +1,4 @@
+worker One {}
+route GET "/" -> string {
+  return (try env.UNDECLARED).value
+}

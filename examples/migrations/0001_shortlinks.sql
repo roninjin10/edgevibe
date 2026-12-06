@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS links (id TEXT PRIMARY KEY, url TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS clicks (link TEXT NOT NULL REFERENCES links(id), stamp INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS clicks_by_link ON clicks(link);
+CREATE INDEX IF NOT EXISTS clicks_by_stamp ON clicks(stamp);

@@ -1,0 +1,4 @@
+worker One {}
+cron "0 0 * * *" as clean {
+  try (try env.GHOST).delete("x")
+}

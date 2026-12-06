@@ -96,7 +96,7 @@ export function analyze({fileName,source}) {
         if (kind==="D1") schema=at(end)
       }
       bindings.push({kind,name,...(schema?{schema}:{})})
-      edit(i,end,"export service ",slice(n,n),": __EV."+shapes[kind],...(schema?["<typeof ",slice(end,end),">"]:[])," {}")
+      edit(i,end,"export service ",slice(n,n),": __EV."+shapes[kind],...(schema?["<typeof ",slice(end,end),">"]:[])," { static readonly key = "+quote("edgevibe/"+(worker?.name??fileName)+"/"+name)+" }")
       i=end; continue
     }
     if (start && word==="route" && ident.test(at(i+1)??"") && string(i+2)) {
@@ -160,7 +160,7 @@ export function analyze({fileName,source}) {
   if (worker) {
     const names=bindings.map(b=>b.name)
     const pos=list.at(-1).end
-    edits.push([pos,pos,["; export type __EdgeRequirements = "+(names.join(" | ")||"never")+"; export const env = {"+names.join(",")+"};"]])
+    edits.push([pos,pos,["; export type __EdgeRequirements = "+(names.join(" | ")||"never")+"; export const env = {"+names.join(",")+"}; export const __edgeDatabases = {"+bindings.filter(b=>b.schema).map(b=>b.name+":"+b.schema).join(",")+"};"]])
     for (let i=0;i<list.length;i++) {
       if (at(i)!=="env") continue
       const name=[".","?."].includes(at(i+1)) ? at(i+2) : at(i+1)==="[" && string(i+2) ? list[i+2].value : undefined

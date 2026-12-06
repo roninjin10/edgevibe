@@ -1,0 +1,4 @@
+worker Broken {}
+route POST "/" (body: { title:string }) -> string {
+  return body.subtitle
+}

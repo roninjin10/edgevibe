@@ -1,0 +1,3 @@
+worker One {}
+route GET "/:id" (path: {id:string}) -> string { return path.id }
+route GET "/:key" (path: {key:string}) -> string { return path.key }

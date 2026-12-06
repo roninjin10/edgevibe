@@ -1,0 +1,59 @@
+import { redirect } from "edgevibe/runtime"
+
+schema Link { id: string; url: string }
+schema Click { link: string; stamp: number }
+schema Stats { clicks: number }
+schema error Missing { id: string }
+schema error Conflict { id: string }
+schema error InvalidLink { reason: string }
+export schema database LinkDb (dialect: "sqlite") {
+  table links: Link { primary key (id) }
+  table clicks: Click {}
+}
+
+worker Shortlinks {
+  compatibilityDate "2026-10-01";
+  maxBundleKb 250;
+}
+binding KV LINKS
+binding D1 ANALYTICS schema LinkDb
+
+route POST "/links" (body: Link) -> Link @ 201 ! Conflict @ 409 | InvalidLink @ 400 {
+  const url = URL.parse(body.url)
+  if (!url || !["http:", "https:"].includes(url.protocol) || !/^[A-Za-z0-9_-]{1,64}$/.test(body.id)) {
+    throw new InvalidLink({ reason: "Expected an HTTP(S) URL and a short ID" })
+  }
+  const db = try env.ANALYTICS
+  const created = try db.run(LinkDb.sql`INSERT INTO links (id, url) VALUES (${body.id}, ${body.url}) ON CONFLICT (id) DO NOTHING RETURNING id`)
+  if (created.length === 0) throw new Conflict({ id: body.id })
+  try (try env.LINKS).put(body.id, body.url)
+  return body
+}
+
+route GET "/s/:id" (path: { id: string }) -> Response ! Missing @ 404 {
+  const kv = try env.LINKS
+  const db = try env.ANALYTICS
+  let url = try kv.get(path.id)
+  if (url === null) {
+    const rows = try db.run(LinkDb.sql`SELECT url FROM links WHERE id = ${path.id}`)
+    if (rows.length === 0) throw new Missing({ id: path.id })
+    url = rows[0].url
+    try kv.put(path.id, url)
+  }
+  const now = try Clock.currentTimeMillis
+  try db.run(LinkDb.sql`INSERT INTO clicks (link, stamp) VALUES (${path.id}, ${now})`)
+  return try redirect(url)
+}
+
+route GET "/stats/:id" (path: { id: string }) -> Stats ! Missing @ 404 {
+  const db = try env.ANALYTICS
+  const rows = try db.run(LinkDb.sql`SELECT id FROM links WHERE id = ${path.id}`)
+  if (rows.length === 0) throw new Missing({ id: path.id })
+  const stats = try db.run(LinkDb.sql`SELECT COUNT(*) AS clicks FROM clicks WHERE link = ${path.id}`)
+  return { clicks: stats[0].clicks }
+}
+
+cron "*/5 * * * *" as cleanup {
+  const cutoff = (try Clock.currentTimeMillis) - 86400000
+  try (try env.ANALYTICS).run(LinkDb.sql`DELETE FROM clicks WHERE stamp < ${cutoff}`)
+}

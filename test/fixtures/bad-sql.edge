@@ -1,0 +1,5 @@
+schema Row { id: string }
+schema database Db (dialect: "sqlite") { table notes: Row {} }
+export effect function missing() {
+  return try Db.sql`SELECT nonexistent FROM notes`
+}

@@ -12,8 +12,8 @@ export const verifyMetadata = (secret,text,signature) => Effect.promise(async()=
   const bytes=Uint8Array.from(signature.match(/../g),h=>parseInt(h,16))
   return crypto.subtle.verify("HMAC",await hmacKey(secret,"verify"),bytes,encoder.encode(text))
 })
-export const streamResponse = (body,headers) => new Response(body,{headers})
-export const redirect = url => new Response(null,{status:302,headers:{location:url}})
+export const streamResponse = (body,headers) => Effect.sync(()=>new Response(body,{headers}))
+export const redirect = url => Effect.sync(()=>new Response(null,{status:302,headers:{location:url}}))
 
 // Stop after the application limit even for chunked bodies without Content-Length.
 export const readBytes = (request,limit) => Effect.promise(async()=>{

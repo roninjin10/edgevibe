@@ -1,0 +1,37 @@
+import { readBytes, sha256, signMetadata, streamResponse, verifyMetadata } from "edgevibe/runtime"
+
+schema Asset { digest: string; size: number }
+schema error MissingAsset { digest: string }
+schema error TooLarge { limit: number }
+
+worker AssetVault {
+  compatibilityDate "2026-10-01";
+  maxBundleKb 250;
+}
+binding R2 OBJECTS
+binding KV METADATA
+binding Var SIGNING_KEY: string
+
+route POST "/assets" -> Asset @ 201 ! TooLarge @ 413 {
+  const limit = 65536
+  const bytes = try readBytes(request, limit)
+  if (bytes === null) throw new TooLarge({ limit })
+  const digest = try sha256(bytes)
+  const size = bytes.byteLength
+  const metadata = digest + ":" + size
+  const signature = try signMetadata((try env.SIGNING_KEY).value, metadata)
+  try (try env.OBJECTS).put(digest, bytes)
+  try (try env.METADATA).put(digest, size + "." + signature)
+  return { digest, size }
+}
+
+route GET "/assets/:digest" (path: { digest: string }) -> Response ! MissingAsset @ 404 {
+  const record = try (try env.METADATA).get(path.digest)
+  if (!record) throw new MissingAsset({ digest: path.digest })
+  const [size, signature] = record.split(".")
+  const verified = try verifyMetadata((try env.SIGNING_KEY).value, path.digest + ":" + size, signature)
+  if (!verified) throw new MissingAsset({ digest: path.digest })
+  const object = try (try env.OBJECTS).get(path.digest)
+  if (!object || String(object.size) !== size) throw new MissingAsset({ digest: path.digest })
+  return try streamResponse(object.body, { "content-type": "application/octet-stream", "content-length": size, etag: '"' + path.digest + '"' })
+}

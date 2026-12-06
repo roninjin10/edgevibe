@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@effect/sql-d1": "4.2.0",
+    "@types/node": "24.19.4",
     "effect": "4.2.0",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
