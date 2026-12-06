@@ -1,0 +1,109 @@
+import * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
+import { fromCloudflareEnv } from "./bindings.mjs"
+
+const hex = bytes => Array.from(new Uint8Array(bytes), b=>b.toString(16).padStart(2,"0")).join("")
+const encoder = new TextEncoder()
+export const sha256 = bytes => Effect.promise(async()=>hex(await crypto.subtle.digest("SHA-256",bytes)))
+const hmacKey = (secret,op) => crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,[op])
+export const signMetadata = (secret,text) => Effect.promise(async()=>hex(await crypto.subtle.sign("HMAC",await hmacKey(secret,"sign"),encoder.encode(text))))
+export const verifyMetadata = (secret,text,signature) => Effect.promise(async()=>{
+  if (!/^[a-f0-9]{64}$/.test(signature)) return false
+  const bytes=Uint8Array.from(signature.match(/../g),h=>parseInt(h,16))
+  return crypto.subtle.verify("HMAC",await hmacKey(secret,"verify"),bytes,encoder.encode(text))
+})
+export const streamResponse = (body,headers) => new Response(body,{headers})
+export const redirect = url => new Response(null,{status:302,headers:{location:url}})
+
+// Stop after the application limit even for chunked bodies without Content-Length.
+export const readBytes = (request,limit) => Effect.promise(async()=>{
+  if (Number(request.headers.get("content-length"))>limit) return null
+  const reader=request.body?.getReader()
+  if (!reader) return new Uint8Array()
+  let size=0
+  const parts=[]
+  try {
+    for (;;) {
+      const {value,done}=await reader.read()
+      if (done) break
+      size+=value.byteLength
+      if (size>limit) {await reader.cancel(); return null}
+      parts.push(value)
+    }
+  } finally {reader.releaseLock()}
+  const result=new Uint8Array(size)
+  let offset=0
+  for (const part of parts) {result.set(part,offset); offset+=part.length}
+  return result
+})
+
+function routeMatcher(route) {
+  const parts=route.path.split("/")
+  return { ...route, parts, staticCount:parts.filter(p=>!p.startsWith(":")).length }
+}
+function match(parts,segments) {
+  if (parts.length!==segments.length) return
+  const params=Object.create(null)
+  for (let i=0;i<parts.length;i++) {
+    if (parts[i].startsWith(":")) params[parts[i].slice(1)]=segments[i]
+    else if (parts[i]!==segments[i]) return
+  }
+  return params
+}
+const json=(value,status)=>Response.json(value,{status})
+
+export function worker(bindings,routes,crons) {
+  const table=routes.map(routeMatcher).sort((a,b)=>b.staticCount-a.staticCount)
+  return {
+    async fetch(request,env) {
+      const url=new URL(request.url)
+      let segments
+      try {segments=url.pathname.split("/").map(decodeURIComponent)}
+      catch {return json({error:"Invalid URL encoding"},400)}
+      for (const route of table) {
+        if (route.method!==request.method) continue
+        const path=match(route.parts,segments)
+        if (!path) continue
+        const endpoint=route.endpoint
+        const args=[]
+        try {
+          for (const section of route.sections) {
+            let value, schema
+            if (section==="path") {value=path; schema=endpoint.params}
+            if (section==="headers") {value=Object.fromEntries(request.headers); schema=endpoint.headers}
+            if (section==="query") {value=Object.fromEntries(url.searchParams); schema=endpoint.query}
+            if (section==="body") {
+              const media=request.headers.get("content-type")?.split(";")[0].trim()
+              const payload=endpoint.payload.get(media)
+              if (!payload) return json({error:"Unsupported media type"},415)
+              value=await request.json(); schema=payload.schemas[0]
+            }
+            args.push(Schema.decodeUnknownSync(schema)(value))
+          }
+        } catch {return json({error:"Invalid request"},400)}
+        const handled=Effect.match(route.handle(...args,request),{
+          onSuccess:value=>{
+            if (route.raw) return value
+            if ([204,205,304].includes(route.status)) return new Response(null,{status:route.status})
+            const schema=[...endpoint.success][0]
+            return json(Schema.encodeSync(schema)(value),route.status)
+          },
+          onFailure:error=>{
+            const entry=route.errors.find(e=>e.type===error._tag)
+            if (!entry) return json({error:"Internal server error"},500)
+            return json(error,entry.status)
+          }
+        })
+        try {
+          const response=await Effect.runPromise(Effect.provide(handled,fromCloudflareEnv(bindings,env)),{signal:request.signal})
+          return request.method==="HEAD" ? new Response(null,response) : response
+        } catch {return json({error:"Internal server error"},500)}
+      }
+      return json({error:"Not found"},404)
+    },
+    async scheduled(controller,env) {
+      const layer=fromCloudflareEnv(bindings,env)
+      for (const cron of crons) if (cron.schedule===controller.cron) await Effect.runPromise(Effect.provide(cron.handle(),layer))
+    }
+  }
+}
