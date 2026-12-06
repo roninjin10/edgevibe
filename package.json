@@ -29,6 +29,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@effect/sql-d1": "4.2.0",
     "effect": "4.2.0",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
@@ -38,5 +39,8 @@
   },
   "devDependencies": {
     "miniflare": "4.20260730.0"
+  },
+  "overrides": {
+    "workerd": "1.20261203.1"
   }
 }
