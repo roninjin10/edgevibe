@@ -3,22 +3,26 @@
   "engine": "1.20261203.1",
   "bundles": {
     "shortlinks": {
-      "rawBytes": 195058,
-      "gzipBytes": 66112,
-      "sha256": "53e49388f0dac5b56dee21189a117f9a7fb2c589a66c78fe3d5f44e267533c96"
+      "rawBytes": 194963,
+      "gzipBytes": 66081,
+      "sha256": "56936be451ac79d7a1a01c8122c0d29fea168a3316e321466b41a991b2228a35"
     },
     "asset-vault": {
-      "rawBytes": 139109,
-      "gzipBytes": 46618,
-      "sha256": "f6972704c1bf48785ad1af107cef44218cd3f6fd693a3ef2d48ba5a612eac93e"
+      "rawBytes": 139014,
+      "gzipBytes": 46584,
+      "sha256": "135304e0fe8364bb7d7266a96d34ee96887863624b3297f897d46bfbe6124fd7"
     }
   },
   "timingMs": {
-    "shortlinksLaunchToFirstResponse": 437.152,
-    "asset-vaultLaunchToFirstResponse": 212.027,
-    "contract": 130.309,
-    "statsP50": 7.534,
-    "statsP95": 11.736
+    "shortlinksRuntimeReady": 265.664,
+    "shortlinksFirstDispatch": 20.405,
+    "shortlinksLaunchToFirstResponse": 286.093,
+    "asset-vaultRuntimeReady": 162.862,
+    "asset-vaultFirstDispatch": 6.09,
+    "asset-vaultLaunchToFirstResponse": 168.983,
+    "contract": 88.636,
+    "statsP50": 3.676,
+    "statsP95": 8.346
   },
   "requests": 12
 }

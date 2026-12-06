@@ -29,6 +29,8 @@ jobs:
         run: bun test/parity.mjs bun
       - name: Cloudflare workerd with local D1, R2 and KV
         run: node test/parity.mjs workerd
+      - name: Compare bundle hashes and write benchmark table
+        run: node test/summarize.mjs
       - name: Install and use the packed CLI in a clean consumer
         run: bash test/package.sh
       - uses: actions/upload-artifact@v6

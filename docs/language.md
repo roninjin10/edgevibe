@@ -60,7 +60,7 @@ cron "*/5 * * * *" as cleanup {
 }
 ```
 
-The methods are GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Sections are optional and named `path`, `query`, `headers` and `body`. Use inline path records with exactly the parameters present in the pattern. JSON bodies use the endpoint’s declared media type. Invalid inputs yield 400 and an unsupported request media type yields 415. A handler can read a raw upload from `request` when it omits the body section.
+The methods are GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Sections are optional and named `path`, `query`, `headers` and `body`. Use path records with exactly the parameters present in the pattern. JSON bodies use the endpoint’s declared media type. Invalid inputs yield 400 and an unsupported request media type yields 415. A handler can read a raw upload from `request` when it omits the body section.
 
 The lowerer generates a real VIP-78 `api` per route alongside a typed `effect function`. At runtime the dispatcher uses the emitted endpoint schemas for named inputs and JSON success encoding. Static segments take precedence over parameters. Tagged failures select the status declared after their error type. A raw `Response` bypasses JSON encoding and can redirect or stream bytes. Its generated VIP-78 success schema is `void` because the response sets its own media type and status. Consumers of the generated API should handle these endpoints as raw Fetch responses.
 
@@ -74,14 +74,14 @@ Cron uses five numeric UTC fields in minute, hour, day-of-month, month and day-o
 | --- | --- |
 | EV1000 | Malformed metadata, binding or declaration. |
 | EV1001 | Same HTTP method and path shape, including renamed path parameters. |
-| EV1002 | Different path parameters and inline path fields. |
+| EV1002 | Different path parameters and path fields. |
 | EV1003 | GET or HEAD declares a request body. |
 | EV1004 | Reference to an undeclared binding. |
 | EV1005 | Invalid five-field cron. |
 | EV1006 | Node module import or ambient Node global. |
 | EV1007 | Final raw Worker exceeds the declared KiB budget. |
 
-The native checker runs with Node ambient types available so `node:fs`, `process.env` and `Buffer` produce Vibe’s own `EK4402`. A synchronous throw produces `EK0401`. The browser build resolves `workerd` and `worker` conditions through esbuild and `vibelang-unplugin/esbuild`. It scans local TS/JS dependencies and the final module. Two pinned Effect modules probe optional Node capabilities. The bundler selects their web fallbacks before checking the output. The analysis covers statically visible imports and host references.
+The native checker runs with Node ambient types available so `node:fs`, `process.env` and `Buffer` produce Vibe’s own `EK4402`. A synchronous throw produces `EK0401`. The browser build resolves `workerd` and `worker` conditions through esbuild and `vibelang-unplugin/esbuild`. It scans local TS/JS dependencies and the final module. Three pinned Effect modules probe optional Node capabilities in the fiber runtime, configuration and base64 codecs. The bundler selects their web fallbacks before checking the output. The analysis covers statically visible imports and host references.
 
 ## Running one artifact
 

@@ -1,19 +1,24 @@
 # Portability measurements
 
-These four [JSON records](.) came from one 4-vCPU Cloudflare Sandbox. One build produced the two modules tested in every row. The harness hashes the file before each run and asserts status, headers, JSON payloads and downloaded bytes. In separate checks it seeds an expired analytics row, dispatches the cron and tampers with signed KV metadata.
+Each runner verified the SHA-256 of each Worker before executing the shared HTTP contract. A second set of assertions dispatched the cleanup cron and rejected tampered asset metadata. The workerd runner used Miniflare 4.20260730.0 with real local KV, R2 and D1 bindings.
 
 | Worker | Raw bytes | Gzip bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| Shortlinks | 195,058 | 66,112 | `53e49388f0dac5b56dee21189a117f9a7fb2c589a66c78fe3d5f44e267533c96` |
-| Asset Vault | 139,109 | 46,618 | `f6972704c1bf48785ad1af107cef44218cd3f6fd693a3ef2d48ba5a612eac93e` |
+| shortlinks | 194963 | 66081 | 56936be451ac79d7a1a01c8122c0d29fea168a3316e321466b41a991b2228a35 |
+| asset-vault | 139014 | 46584 | 135304e0fe8364bb7d7266a96d34ee96887863624b3297f897d46bfbe6124fd7 |
 
-| Runtime | 12-request contract (ms) | GET /stats/manual p50 (ms) | p95 (ms) |
+| Runtime | Engine | 12 requests (ms) | Warm p50 (ms) | Warm p95 (ms) |
+| --- | --- | ---: | ---: | ---: |
+| [memory](memory.json) | v24.22.2 | 55.579 | 0.844 | 1.216 |
+| [node](node.json) | v24.22.2 | 70.754 | 1.686 | 2.146 |
+| [bun](bun.json) | 1.4.4 | 42.724 | 1.183 | 1.897 |
+| [workerd](workerd.json) | 1.20261203.1 | 88.636 | 3.676 | 8.346 |
+
+| workerd timing (ms) | Miniflare ready | First dispatch after ready | Launch through first response |
 | --- | ---: | ---: | ---: |
-| [In-memory Effect layers](memory.json) | 46.711 | 0.764 | 0.984 |
-| [Node 24.22.2 HTTP](node.json) | 96.759 | 2.161 | 2.736 |
-| [Bun 1.4.4 HTTP](bun.json) | 78.825 | 1.933 | 3.404 |
-| [Miniflare / workerd](workerd.json) | 130.309 | 7.534 | 11.736 |
+| shortlinks | 265.664 | 20.405 | 286.093 |
+| asset-vault | 162.862 | 6.09 | 168.983 |
 
-Miniflare 4.20260730.0 ran workerd 1.20261203.1 with compatibility date 2026-10-01. Construction through first completed HTTP response took 437.152 ms for Shortlinks and 212.027 ms for Asset Vault. These cold timings include Miniflare startup, process launch and dispatch. Warm timings include the client boundary, two SQLite queries and response decoding. Percentiles are the 13th and 24th sorted observations out of 25. The memory contract excludes module loading, schema setup and test-runner startup.
+Startup is measured from Miniflare construction. First dispatch measures one HTTP round trip to an unmatched path after the runtime reports ready. Both measurements include host overhead. Warm latency measures GET /stats/manual through response decoding, including two SQLite queries. The reported p50 and p95 are the 13th and 24th sorted observations out of 25. Memory contract time excludes module loading, schema setup and test-runner startup.
 
-Run `npm test`, then `node test/parity.mjs memory`, `node test/parity.mjs node`, `bun test/parity.mjs bun` and `node test/parity.mjs workerd`. Each invocation writes a fresh record in `dist/evidence/`. The CI artifact includes the exact modules measured on that runner. Latency varies with hardware and host load.
+The checked-in records were produced inside a 4-vCPU Cloudflare Sandbox. Reproduce with npm test, then run node test/parity.mjs for memory, node and workerd, and bun test/parity.mjs bun. Run node test/summarize.mjs to compare the hashes and write this table to dist/evidence. GitHub Actions uploads the binaries alongside its own measurements.

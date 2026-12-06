@@ -27,6 +27,10 @@ cat >consumer.ts <<'TS'
 import worker from "./dist/worker.js"
 import { Effect } from "effect"
 const program = Effect.flatMap(worker.application.OBJECTS,bucket=>bucket.get("key"))
+// @ts-expect-error R2 keys must be strings
+export const invalid = Effect.flatMap(worker.application.OBJECTS,bucket=>bucket.get(123))
+export {memoryLayer} from "./dist/memory.mjs"
+export {serve} from "edgevibe/node"
 export const lookup = (env:Record<string,unknown>)=>Effect.runPromise(Effect.provide(program,worker.fromCloudflareEnv(env)))
 TS
 node_modules/.bin/tsc --noEmit --strict --skipLibCheck --module nodenext --target es2022 consumer.ts
