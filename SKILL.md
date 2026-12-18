@@ -5,7 +5,7 @@ description: Write and verify portable .edge Cloudflare Workers with typed Effec
 
 # EdgeVibe
 
-Use Node 24 and VibeLang 0.0.16. In this checkout run `npm ci` and `node bin/edgevibe.mjs`. In a consuming ESM package use the installed `edgevibe` command.
+Use Node 26.15.1 and VibeLang 0.0.16. In this checkout run `npm ci` and `node bin/edgevibe.mjs`. In a consuming ESM package use the installed `edgevibe` command.
 
 1. Start from [shortlinks](examples/shortlinks.edge) for D1 and KV or [asset-vault](examples/asset-vault.edge) for binary uploads and streaming R2 downloads. Give each Worker its own entry and put schemas and errors above the routes that use them.
 2. Declare each capability once. Obtain its service with `try env.NAME`. Pass a `Db.sql` template to the declared D1 service’s `run` method. Apply the corresponding DDL migration to your database.

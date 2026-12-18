@@ -47,13 +47,16 @@ try {
         bindings.filter((b) => b.kind === kind).map((b) => b.name)
       const start = performance.now()
       const mf = new Miniflare({
-        modules: true,
-        scriptPath: file,
-        compatibilityDate: worker.compatibilityDate,
-        kvNamespaces: byKind("KV"),
-        r2Buckets: byKind("R2"),
-        d1Databases: byKind("D1"),
-        bindings: { SIGNING_KEY: secret },
+        workers: [{
+          name: "edgevibe",
+          modules: true,
+          scriptPath: file,
+          compatibilityDate: worker.compatibilityDate,
+          kvNamespaces: byKind("KV"),
+          r2Buckets: byKind("R2"),
+          d1Databases: byKind("D1"),
+          bindings: { SIGNING_KEY: secret },
+        }],
       })
       cleanups.push(() => mf.dispose())
       await mf.ready

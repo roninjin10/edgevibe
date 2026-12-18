@@ -19,9 +19,12 @@ test("compiled Cache service, header and query codecs run against Workers Cache 
     )
     const env = memoryEnv()
     mf = new Miniflare({
-      modules: true,
-      scriptPath: resolve(temp, "worker.js"),
-      compatibilityDate: "2026-10-01",
+      workers: [{
+        name: "edgevibe",
+        modules: true,
+        scriptPath: resolve(temp, "worker.js"),
+        compatibilityDate: "2026-10-01",
+      }],
     })
     const url = "http://cache.test/greeting?name=Alex"
     for (const get of [

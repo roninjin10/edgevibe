@@ -6,7 +6,7 @@
   "repository": "github:roninjin10/edgevibe",
   "license": "MIT",
   "engines": {
-    "node": ">=24"
+    "node": ">=26.15.1"
   },
   "bin": {
     "edgevibe": "./bin/edgevibe.mjs"
@@ -32,9 +32,9 @@
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@effect/sql-d1": "4.2.0",
-    "@types/node": "24.19.4",
-    "effect": "4.2.0",
+    "@effect/sql-d1": "4.2.1",
+    "@types/node": "26.6.12",
+    "effect": "4.2.1",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vibelang": "0.0.16",
@@ -42,9 +42,9 @@
     "vibelang-unplugin": "0.0.16"
   },
   "devDependencies": {
-    "miniflare": "4.20260730.0"
+    "miniflare": "5.20261216.0"
   },
   "overrides": {
-    "workerd": "1.20261203.1"
+    "workerd": "1.20261217.1"
   }
 }

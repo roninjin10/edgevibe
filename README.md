@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/roninjin10/edgevibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/edgevibe/actions/workflows/ci.yml)
 
-Write a Cloudflare Worker in a `.edge` file. EdgeVibe checks the route contract, storage bindings, platform dependencies and bundle budget, then emits one Fetch module that runs on workerd, Node 24 and Bun. Its request handlers are Effect 4 programs. Socket-free tests supply the same services from memory.
+Write a Cloudflare Worker in a `.edge` file. EdgeVibe checks the route contract, storage bindings, platform dependencies and bundle budget, then emits one Fetch module that runs on workerd, Node 26.15.1 and Bun. Its request handlers are Effect 4 programs. Socket-free tests supply the same services from memory.
 
 ```vibe
 worker Greetings {
@@ -21,7 +21,7 @@ route GET "/hello/:id" (path: { id: string }) -> string ! Missing @ 404 {
 
 ## Run the examples
 
-From the repository root with Node 24 installed, run the following commands.
+From the repository root with Node 26.15.1 installed, run the following commands.
 
 ```sh
 npm ci
