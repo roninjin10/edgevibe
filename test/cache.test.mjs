@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdtempSync, rmSync } from "node:fs"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import { Miniflare } from "miniflare"
+import { convertV4MiniflareOptions, Miniflare } from "miniflare"
 import { compile } from "../src/build.mjs"
 
 test("compiled Cache service, header and query codecs run against Workers Cache API", async () => {
@@ -18,14 +18,11 @@ test("compiled Cache service, header and query codecs run against Workers Cache 
       pathToFileURL(resolve(temp, "memory.mjs"))
     )
     const env = memoryEnv()
-    mf = new Miniflare({
-      workers: [{
-        name: "edgevibe",
-        modules: true,
-        scriptPath: resolve(temp, "worker.js"),
-        compatibilityDate: "2026-10-01",
-      }],
-    })
+    mf = new Miniflare(convertV4MiniflareOptions({
+      modules: true,
+      scriptPath: resolve(temp, "worker.js"),
+      compatibilityDate: "2026-10-01",
+    }))
     const url = "http://cache.test/greeting?name=Alex"
     for (const get of [
       (headers) => app.fetch(new Request(url, { headers }), env),

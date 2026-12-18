@@ -42,22 +42,19 @@ try {
     )
     measurements.bundles[name] = size
     if (mode === "workerd") {
-      const { Miniflare } = await import("miniflare")
+      const { convertV4MiniflareOptions, Miniflare } = await import("miniflare")
       const byKind = (kind) =>
         bindings.filter((b) => b.kind === kind).map((b) => b.name)
       const start = performance.now()
-      const mf = new Miniflare({
-        workers: [{
-          name: "edgevibe",
-          modules: true,
-          scriptPath: file,
-          compatibilityDate: worker.compatibilityDate,
-          kvNamespaces: byKind("KV"),
-          r2Buckets: byKind("R2"),
-          d1Databases: byKind("D1"),
-          bindings: { SIGNING_KEY: secret },
-        }],
-      })
+      const mf = new Miniflare(convertV4MiniflareOptions({
+        modules: true,
+        scriptPath: file,
+        compatibilityDate: worker.compatibilityDate,
+        kvNamespaces: byKind("KV"),
+        r2Buckets: byKind("R2"),
+        d1Databases: byKind("D1"),
+        bindings: { SIGNING_KEY: secret },
+      }))
       cleanups.push(() => mf.dispose())
       await mf.ready
       measurements.timingMs[name + "RuntimeReady"] = ms(start)
