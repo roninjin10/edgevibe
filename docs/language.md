@@ -64,6 +64,8 @@ The methods are GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Sections are op
 
 The lowerer generates a real VIP-78 `api` per route alongside a typed `effect function`. At runtime the dispatcher uses the emitted endpoint schemas for named inputs and JSON success encoding. Static segments take precedence over parameters. Tagged failures select the status declared after their error type. A raw `Response` bypasses JSON encoding and can redirect or stream bytes. Its generated VIP-78 success schema is `void` because the response sets its own media type and status. Consumers of the generated API should handle these endpoints as raw Fetch responses.
 
+A `void` route sends an empty body with its declared status, which defaults to 200.
+
 Cron uses five numeric UTC fields in minute, hour, day-of-month, month and day-of-week order. The supported grammar includes wildcards, lists, inclusive ranges and positive steps. Weekdays run from 1 (Sunday) to 7 (Saturday). The scheduled handler executes declarations whose schedule matches the dispatched trigger.
 
 ## Source locations and portability

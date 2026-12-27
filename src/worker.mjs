@@ -139,6 +139,7 @@ export function worker(bindings, routes, crons, application) {
                 .get("content-type")
                 ?.split(";")[0]
                 .trim()
+                .toLowerCase()
               const payload = endpoint.payload.get(media)
               if (!payload)
                 return json({ error: "Unsupported media type" }, 415)
@@ -153,7 +154,7 @@ export function worker(bindings, routes, crons, application) {
         const handled = Effect.match(route.handle(...args, request), {
           onSuccess: (value) => {
             if (route.raw) return value
-            if ([204, 205, 304].includes(route.status))
+            if (route.empty || [204, 205, 304].includes(route.status))
               return new Response(null, { status: route.status })
             const schema = [...endpoint.success][0]
             return json(Schema.encodeSync(schema)(value), route.status)

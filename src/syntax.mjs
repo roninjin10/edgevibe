@@ -9,6 +9,7 @@ const regexAfter = new Set([
   "=>",
   ",",
   ":",
+  "?",
   ";",
   "return",
   "throw",

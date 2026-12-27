@@ -1,28 +1,28 @@
 {
   "runtime": "workerd",
-  "engine": "1.20261203.1",
+  "engine": "1.20261217.1",
   "bundles": {
     "shortlinks": {
-      "rawBytes": 194963,
-      "gzipBytes": 66081,
-      "sha256": "56936be451ac79d7a1a01c8122c0d29fea168a3316e321466b41a991b2228a35"
+      "rawBytes": 195998,
+      "gzipBytes": 66562,
+      "sha256": "16ab27b172a04ef278ec3791650aef02a89f6115b7cf4574250936c8ccc8e6a5"
     },
     "asset-vault": {
-      "rawBytes": 139014,
-      "gzipBytes": 46584,
-      "sha256": "135304e0fe8364bb7d7266a96d34ee96887863624b3297f897d46bfbe6124fd7"
+      "rawBytes": 139781,
+      "gzipBytes": 46893,
+      "sha256": "62d619503d2907c850cacebae9008e5e80cc2b66db1a8ad30fcfd605c2a4ecfa"
     }
   },
   "timingMs": {
-    "shortlinksRuntimeReady": 289.019,
-    "shortlinksFirstDispatch": 12.835,
-    "shortlinksLaunchToFirstResponse": 301.875,
-    "asset-vaultRuntimeReady": 163.534,
-    "asset-vaultFirstDispatch": 5.442,
-    "asset-vaultLaunchToFirstResponse": 168.999,
-    "contract": 84.665,
-    "statsP50": 3.843,
-    "statsP95": 5.268
+    "shortlinksRuntimeReady": 236.136,
+    "shortlinksFirstDispatch": 24.592,
+    "shortlinksLaunchToFirstResponse": 260.748,
+    "asset-vaultRuntimeReady": 158.073,
+    "asset-vaultFirstDispatch": 5.274,
+    "asset-vaultLaunchToFirstResponse": 163.369,
+    "contract": 102.386,
+    "statsP50": 4.32,
+    "statsP95": 6.677
   },
   "requests": 12
 }

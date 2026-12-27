@@ -1,0 +1,13 @@
+worker VoidResult {
+  compatibilityDate "2026-10-01";
+  maxBundleKb 250;
+}
+binding KV LOOKUP
+
+route DELETE "/default" -> void {
+  try (try env.LOOKUP).delete("default")
+}
+
+route DELETE "/no-content" -> void @ 204 {
+  try (try env.LOOKUP).delete("no-content")
+}

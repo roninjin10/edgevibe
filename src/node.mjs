@@ -17,8 +17,12 @@ export function serve(worker, env, { port = 0, hostname = "127.0.0.1" } = {}) {
       }
       if (!["GET", "HEAD"].includes(init.method))
         Object.assign(init, { body: Readable.toWeb(incoming), duplex: "half" })
+      // The "/." prefix stops a "//name/path" target being parsed as a host.
+      const target = incoming.url.startsWith("/")
+        ? "/." + incoming.url
+        : incoming.url
       const request = new Request(
-        new URL(incoming.url, "http://" + incoming.headers.host),
+        new URL(target, "http://" + incoming.headers.host),
         init,
       )
       const response = await worker.fetch(request, env)
@@ -38,7 +42,11 @@ export function serve(worker, env, { port = 0, hostname = "127.0.0.1" } = {}) {
     server.once("error", reject)
     server.listen(port, hostname, () =>
       resolve({
-        url: "http://" + hostname + ":" + server.address().port,
+        url:
+          "http://" +
+          (hostname.includes(":") ? "[" + hostname + "]" : hostname) +
+          ":" +
+          server.address().port,
         close: () =>
           new Promise((done, fail) =>
             server.close((err) => (err ? fail(err) : done())),

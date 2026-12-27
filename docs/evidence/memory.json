@@ -1,32 +1,32 @@
 {
   "runtime": "memory",
-  "engine": "v24.22.2",
+  "engine": "v26.15.1",
   "bundles": {
     "shortlinks": {
-      "rawBytes": 194963,
-      "gzipBytes": 66081,
-      "sha256": "56936be451ac79d7a1a01c8122c0d29fea168a3316e321466b41a991b2228a35"
+      "rawBytes": 195998,
+      "gzipBytes": 66562,
+      "sha256": "16ab27b172a04ef278ec3791650aef02a89f6115b7cf4574250936c8ccc8e6a5"
     },
     "asset-vault": {
-      "rawBytes": 139014,
-      "gzipBytes": 46584,
-      "sha256": "135304e0fe8364bb7d7266a96d34ee96887863624b3297f897d46bfbe6124fd7"
+      "rawBytes": 139781,
+      "gzipBytes": 46893,
+      "sha256": "62d619503d2907c850cacebae9008e5e80cc2b66db1a8ad30fcfd605c2a4ecfa"
     }
   },
   "timingMs": {
-    "contract": 38.727,
-    "statsP50": 0.637,
-    "statsP95": 0.846,
-    "freshMemoryContractMedian": 5.611
+    "contract": 39.987,
+    "statsP50": 0.622,
+    "statsP95": 0.884,
+    "freshMemoryContractMedian": 5.355
   },
   "requests": 12,
   "freshMemoryContractMs": [
-    6.501,
-    5.718,
-    6.127,
-    5.07,
-    4.72,
-    5.611,
-    5.372
+    6.497,
+    5.355,
+    12.469,
+    17.702,
+    4.45,
+    4.298,
+    3.829
   ]
 }

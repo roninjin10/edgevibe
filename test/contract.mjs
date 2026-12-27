@@ -32,7 +32,10 @@ export async function contract(short, vault) {
     await call(
       short,
       "/links",
-      body("POST", { ...link, url: "https://example.org/other" }),
+      {
+        ...body("POST", { ...link, url: "https://example.org/other" }),
+        headers: { "content-type": "Application/JSON; charset=utf-8" },
+      },
     ),
     409,
     { _tag: "Conflict", id: link.id },

@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { lower } from "../src/compiler.mjs"
-import { validCron, nodeLeaks } from "../src/syntax.mjs"
+import { analyze, lower } from "../src/compiler.mjs"
+import { validCron, nodeLeaks, tokens } from "../src/syntax.mjs"
 const run = (source) => lower({ fileName: "test.edge", source })
 test("ordinary Vibe passes through byte-for-byte", () => {
   const source =
@@ -79,6 +79,31 @@ test("a broken header retains the original line count", () => {
   const d = run(source)
   assert.equal(d.code.split("\n").length, source.split("\n").length)
   assert.ok(d.diagnostics.some((e) => e.code === "EV1000"))
+})
+test("inline records nested in a result type stay in the result", () => {
+  for (const type of ["Array<{ id: string }>", "string | { id: string }"]) {
+    const source =
+      'worker Test {}\nroute GET "/items" -> ' + type + " @ 201 { return [] }"
+    const result = analyze({ fileName: "test.edge", source })
+    assert.deepEqual(result.diagnostics, [])
+    assert.ok(result.code.includes(" -> " + type + " @ 201;"))
+    assert.ok(result.code.includes("): (" + type + ")!"))
+    assert.equal(result.routes.length, 1)
+    assert.equal(result.routes[0].path, "/items")
+    assert.equal(result.routes[0].status, 201)
+  }
+})
+test("a regex after a conditional operator is one token", () => {
+  assert.deepEqual(
+    tokens("a ? /{/ : /x/").map((t) => t.text),
+    ["a", "?", "/{/", ":", "/x/"],
+  )
+  assert.deepEqual(
+    run(
+      'worker Test {}\nroute GET "/" -> string {\n  const r = true ? /{/ : /x/\n  return r.source\n}',
+    ).diagnostics,
+    [],
+  )
 })
 test("host aliases and unresolved runtime imports are rejected", () => {
   assert.equal(

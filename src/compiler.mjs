@@ -13,6 +13,8 @@ const methods = new Set([
 const shapes = { KV: "KV", R2: "R2", D1: "D1", Var: "Env", Cache: "Cache" }
 const ident = /^[A-Za-z_$][\w$]*$/
 const quote = JSON.stringify
+// These tokens can introduce a record in the return type.
+const typeContinues = new Set(["<", "|", "&", ",", ":", "?", "=>"])
 
 // Replacements contain generated strings and [start,end] slices of the input.
 // Only copied characters become VIP-84 segments, including inside signatures.
@@ -285,8 +287,11 @@ export function analyze({ fileName, source }) {
         continue
       }
       const output = j + 2
-      j = at(output) === "{" ? (pairs.get(output) ?? output) + 1 : output
-      while (sameLine(i, j) && !["!", "@", "{"].includes(at(j))) j++
+      j = output
+      while (sameLine(i, j) && !["!", "@"].includes(at(j))) {
+        if (at(j) === "{" && j > output && !typeContinues.has(at(j - 1))) break
+        j = (pairs.get(j) ?? j) + 1
+      }
       if (j <= output || !sameLine(i, j)) {
         report(
           i,
@@ -368,6 +373,7 @@ export function analyze({ fileName, source }) {
         status,
         errors,
         raw,
+        ...(result === "void" ? { empty: true } : {}),
       })
       i = pairs.get(j)
       continue
