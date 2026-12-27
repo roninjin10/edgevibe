@@ -34,6 +34,15 @@ test("compiled Cache service, header and query codecs run against Workers Cache 
       assert.equal(await first.json(), "Alex:first")
       assert.equal(await second.json(), "Alex:first")
     }
+    const empty = "http://cache.test/greeting?name="
+    for (const get of [
+      () => app.fetch(new Request(empty, { headers: { seed: "empty" } }), env),
+      () => mf.dispatchFetch(empty, { headers: { seed: "empty" } }),
+    ]) {
+      const response = await get()
+      assert.equal(response.status, 200)
+      assert.equal(await response.json(), ":empty")
+    }
   } finally {
     await mf?.dispose()
     rmSync(temp, { recursive: true, force: true })
