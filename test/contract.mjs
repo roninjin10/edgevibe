@@ -27,6 +27,16 @@ export async function contract(short, vault) {
     _tag: "Missing",
     id: "missing",
   })
+  // Split on literal slashes, then decode each parameter exactly once.
+  for (const [encoded, id] of [["a%2Fb", "a/b"], ["a%252Fb", "a%2Fb"]]) {
+    await expectJSON(await call(short, "/s/" + encoded), 404, {
+      _tag: "Missing",
+      id,
+    })
+  }
+  await expectJSON(await call(short, "/s/%ZZ"), 400, {
+    error: "Invalid URL encoding",
+  })
   await expectJSON(await call(short, "/links", body("POST", link)), 201, link)
   await expectJSON(
     await call(
@@ -90,5 +100,5 @@ export async function contract(short, vault) {
     413,
     { _tag: "TooLarge", limit: 65536 },
   )
-  return { requests: 12, digest }
+  return { requests: 15, digest }
 }
