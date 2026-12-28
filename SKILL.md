@@ -19,6 +19,6 @@ See the [language reference](docs/language.md) for grammar, service methods and 
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](test/docs.test.mjs#L23)
+- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](https://github.com/roninjin10/edgevibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests e9c5df9bc714388b8360cc6ae212b524507eeb8099f6fb3788a101cbe51e35b9 -->
 <!-- /smithers:examples -->

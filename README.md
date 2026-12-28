@@ -56,8 +56,8 @@ See the [language guide](docs/language.md), [sandbox measurements](docs/evidence
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](test/docs.test.mjs#L23)
+- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](https://github.com/roninjin10/edgevibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests e9c5df9bc714388b8360cc6ae212b524507eeb8099f6fb3788a101cbe51e35b9 -->
 <!-- /smithers:examples -->
 
-[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.
+[Refresh this example](https://github.com/smithersai/action/blob/40d0826e9f0fab38e189aa64ab8fa6a25af23303/docs/README.md) after changing the test.
