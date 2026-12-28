@@ -101,83 +101,86 @@ export function worker(bindings, routes, crons, application) {
   const table = routes
     .map(routeMatcher)
     .sort((a, b) => b.staticCount - a.staticCount)
+
+  async function dispatch(request, env) {
+    const url = new URL(request.url)
+    let segments
+    try {
+      segments = url.pathname.split("/").map(decodeURIComponent)
+    } catch {
+      return json({ error: "Invalid URL encoding" }, 400)
+    }
+    for (const route of table) {
+      if (route.method !== request.method) continue
+      const path = match(route.parts, segments)
+      if (!path) continue
+      const endpoint = route.endpoint
+      const args = []
+      try {
+        for (const section of route.sections) {
+          let value, schema
+          if (section === "path") {
+            value = path
+            schema = endpoint.params
+          }
+          if (section === "headers") {
+            value = Object.fromEntries(request.headers)
+            schema = endpoint.headers
+          }
+          if (section === "query") {
+            value = Object.fromEntries(url.searchParams)
+            schema = endpoint.query
+          }
+          if (section === "body") {
+            const media = request.headers
+              .get("content-type")
+              ?.split(";")[0]
+              .trim()
+              .toLowerCase()
+            const payload = endpoint.payload.get(media)
+            if (!payload)
+              return json({ error: "Unsupported media type" }, 415)
+            value = await request.json()
+            schema = payload.schemas[0]
+          }
+          args.push(Schema.decodeUnknownSync(schema)(value))
+        }
+      } catch {
+        return json({ error: "Invalid request" }, 400)
+      }
+      const handled = Effect.match(route.handle(...args, request), {
+        onSuccess: (value) => {
+          if (route.raw) return value
+          if (route.empty || [204, 205, 304].includes(route.status))
+            return new Response(null, { status: route.status })
+          const schema = [...endpoint.success][0]
+          return json(Schema.encodeSync(schema)(value), route.status)
+        },
+        onFailure: (error) => {
+          const entry = route.errors.find((e) => e.type === error._tag)
+          if (!entry) return json({ error: "Internal server error" }, 500)
+          return json(error, entry.status)
+        },
+      })
+      try {
+        return await Effect.runPromise(
+          Effect.provide(handled, fromCloudflareEnv(bindings, env)),
+          { signal: request.signal },
+        )
+      } catch {
+        return json({ error: "Internal server error" }, 500)
+      }
+    }
+    return json({ error: "Not found" }, 404)
+  }
+
   return {
     application,
     bindings,
     fromCloudflareEnv: (env) => fromCloudflareEnv(bindings, env),
     async fetch(request, env) {
-      const url = new URL(request.url)
-      let segments
-      try {
-        segments = url.pathname.split("/").map(decodeURIComponent)
-      } catch {
-        return json({ error: "Invalid URL encoding" }, 400)
-      }
-      for (const route of table) {
-        if (route.method !== request.method) continue
-        const path = match(route.parts, segments)
-        if (!path) continue
-        const endpoint = route.endpoint
-        const args = []
-        try {
-          for (const section of route.sections) {
-            let value, schema
-            if (section === "path") {
-              value = path
-              schema = endpoint.params
-            }
-            if (section === "headers") {
-              value = Object.fromEntries(request.headers)
-              schema = endpoint.headers
-            }
-            if (section === "query") {
-              value = Object.fromEntries(url.searchParams)
-              schema = endpoint.query
-            }
-            if (section === "body") {
-              const media = request.headers
-                .get("content-type")
-                ?.split(";")[0]
-                .trim()
-                .toLowerCase()
-              const payload = endpoint.payload.get(media)
-              if (!payload)
-                return json({ error: "Unsupported media type" }, 415)
-              value = await request.json()
-              schema = payload.schemas[0]
-            }
-            args.push(Schema.decodeUnknownSync(schema)(value))
-          }
-        } catch {
-          return json({ error: "Invalid request" }, 400)
-        }
-        const handled = Effect.match(route.handle(...args, request), {
-          onSuccess: (value) => {
-            if (route.raw) return value
-            if (route.empty || [204, 205, 304].includes(route.status))
-              return new Response(null, { status: route.status })
-            const schema = [...endpoint.success][0]
-            return json(Schema.encodeSync(schema)(value), route.status)
-          },
-          onFailure: (error) => {
-            const entry = route.errors.find((e) => e.type === error._tag)
-            if (!entry) return json({ error: "Internal server error" }, 500)
-            return json(error, entry.status)
-          },
-        })
-        try {
-          const response = await Effect.runPromise(
-            Effect.provide(handled, fromCloudflareEnv(bindings, env)),
-            { signal: request.signal },
-          )
-          return request.method === "HEAD"
-            ? new Response(null, response)
-            : response
-        } catch {
-          return json({ error: "Internal server error" }, 500)
-        }
-      }
-      return json({ error: "Not found" }, 404)
+      const response = await dispatch(request, env)
+      return request.method === "HEAD" ? new Response(null, response) : response
     },
     async scheduled(controller, env) {
       const layer = fromCloudflareEnv(bindings, env)

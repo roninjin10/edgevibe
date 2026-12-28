@@ -91,12 +91,18 @@ test("generated shortlink histories agree with a model across D1, KV and cron", 
     const operations = {
       async race(id = unusedId()) {
         const links = times(1 + random(4), (i) => ({ id, url: makeUrl() + i }))
-        const responses = await Promise.all(links.map(post))
-        const winners = links.filter((_, i) => responses[i].status === 201)
+        const results = await Promise.all(
+          links.map(async (link) => {
+            const response = await post(link)
+            if (response.status === 201) {
+              await expectJSON(response, 201, link)
+              return link
+            }
+            await expectJSON(response, 409, { _tag: "Conflict", id })
+          }),
+        )
+        const winners = results.filter(Boolean)
         assert.equal(winners.length, 1, "exactly one create must win")
-        for (const [i, response] of responses.entries())
-          if (links[i] === winners[0]) await expectJSON(response, 201, links[i])
-          else await expectJSON(response, 409, { _tag: "Conflict", id })
         model.set(id, { url: winners[0].url, clicks: 0 })
         assert.equal(await kv.get(id), winners[0].url)
       },
