@@ -21,7 +21,7 @@ route GET "/hello/:id" (path: { id: string }) -> string ! Missing @ 404 {
 
 ## Run the examples
 
-From the repository root with Node 26.15.1 installed, run the following commands.
+From the repository root with Node 26.15.1 and Bun 1.4.5 installed, run the following commands.
 
 ```sh
 npm ci
