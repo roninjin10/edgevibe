@@ -33,7 +33,15 @@ test("compiled Cache service, header and query codecs run against Workers Cache 
       assert.equal(first.status, 200)
       assert.equal(await first.json(), "Alex:first")
       assert.equal(await second.json(), "Alex:first")
+      assert.equal(await (await get({ seed: "evict" })).json(), "removed")
+      assert.equal(await (await get({ seed: "third" })).json(), "Alex:third")
     }
+    // Each environment still owns a separate default cache.
+    const fresh = await app.fetch(
+      new Request(url, { headers: { seed: "fresh" } }),
+      memoryEnv(),
+    )
+    assert.equal(await fresh.json(), "Alex:fresh")
     const empty = "http://cache.test/greeting?name="
     for (const get of [
       () => app.fetch(new Request(empty, { headers: { seed: "empty" } }), env),

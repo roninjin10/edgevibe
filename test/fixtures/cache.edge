@@ -1,10 +1,16 @@
 import { textResponse, readText } from "./response.ts"
 worker CachedGreeting { compatibilityDate "2026-10-01"; maxBundleKb 250; }
 binding Cache PAGES
+binding Cache READER
 
 route GET "/greeting" (headers: { seed:string }, query: { name:string }) -> string {
   const cache = try env.PAGES
-  const hit = try cache.match(request)
+  const reader = try env.READER
+  if (headers.seed === "evict") {
+    const removed = try reader.delete(request)
+    return removed ? "removed" : "missing"
+  }
+  const hit = try reader.match(request)
   if (hit) return try readText(hit)
   const message = query.name + ":" + headers.seed
   try cache.put(request, try textResponse(message))

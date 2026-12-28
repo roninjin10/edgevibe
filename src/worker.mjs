@@ -180,7 +180,11 @@ export function worker(bindings, routes, crons, application) {
     fromCloudflareEnv: (env) => fromCloudflareEnv(bindings, env),
     async fetch(request, env) {
       const response = await dispatch(request, env)
-      return request.method === "HEAD" ? new Response(null, response) : response
+      if (request.method !== "HEAD") return response
+      // A streaming producer may take arbitrarily long to finish cleanup.
+      // The headers are ready even if the stream is already locked or errored.
+      void response.body?.cancel().catch(() => {})
+      return new Response(null, response)
     },
     async scheduled(controller, env) {
       const layer = fromCloudflareEnv(bindings, env)

@@ -105,6 +105,20 @@ test("a regex after a conditional operator is one token", () => {
     [],
   )
 })
+test("route braces ignore regex contents after expression operators", () => {
+  for (const expression of [
+    'true === /[{]/.test("{")',
+    'false != /=[{]/.test("={")',
+    'false || /[{]/.test("{")',
+    '8 / 2 === 4',
+  ]) {
+    const source = 'worker Test {}\nroute GET "/" -> boolean { return ' + expression + " }"
+    const result = analyze({ fileName: "test.edge", source })
+    assert.deepEqual(result.diagnostics, [])
+    assert.equal(result.routes.length, 1)
+    assert.ok(result.code.includes(expression))
+  }
+})
 test("host aliases and unresolved runtime imports are rejected", () => {
   assert.equal(
     nodeLeaks("const host=globalThis; const {process:p}=host; host.Buffer;")

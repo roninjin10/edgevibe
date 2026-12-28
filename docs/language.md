@@ -25,7 +25,7 @@ Each binding generates a named Vibe `service`. `env` holds its tags. Inside an e
 | KV | `get(key)` returns a string or null. `put(key, value)` and `delete(key)` return void. |
 | R2 | `put(key, bytes)`, `delete(key)`, `get(key)`. A hit exposes a byte stream and a size. |
 | D1 | `schema` carries the database declaration. `run(query)` provides the official Effect D1 client to a VIP-80 query. |
-| Cache | `match(request)`, `put(request, response)`, `delete(request)`. The live adapter uses the Workers default Cache API unless a cache is supplied in the environment. |
+| Cache | `match(request)`, `put(request, response)`, `delete(request)`. All names share the Workers default cache unless a cache is supplied in the live environment. Memory environments each own one shared cache. Use distinct URL keys if separate names previously kept entries apart in tests. |
 | Var | The service’s `value` is a string. Generated Wrangler configuration lists these bindings under required secrets, so the build contains their names only. |
 
 KV, R2 and Cache methods return Effects. Rejected driver operations become defects and fail the HTTP request with 500. Model expected domain failures with tagged `schema error` declarations. The in-memory adapters implement the operations above. KV propagation delays, R2 consistency between regions and production limits require deployment-level testing.
@@ -60,7 +60,7 @@ cron "*/5 * * * *" as cleanup {
 }
 ```
 
-The methods are GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Sections are optional and named `path`, `query`, `headers` and `body`. Use path records with exactly the parameters present in the pattern. JSON bodies use the endpoint’s declared media type. Invalid inputs yield 400 and an unsupported request media type yields 415. A handler can read a raw upload from `request` when it omits the body section.
+The methods are GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. HEAD preserves status and headers and requests cancellation of any returned body stream without waiting for cleanup. Sections are optional and named `path`, `query`, `headers` and `body`. Use path records with exactly the parameters present in the pattern. JSON bodies use the endpoint’s declared media type. Invalid inputs yield 400 and an unsupported request media type yields 415. A handler can read a raw upload from `request` when it omits the body section.
 
 The lowerer generates a real VIP-78 `api` per route alongside a typed `effect function`. At runtime the dispatcher uses the emitted endpoint schemas for named inputs and JSON success encoding. Static segments take precedence over parameters. Tagged failures select the status declared after their error type. A raw `Response` bypasses JSON encoding and can redirect or stream bytes. Its generated VIP-78 success schema is `void` because the response sets its own media type and status. Consumers of the generated API should handle these endpoints as raw Fetch responses.
 
@@ -104,6 +104,8 @@ try {
 ```
 
 Use a single-worker Asset Vault build for this example. `serve` also runs on Bun. In memory, call `worker.fetch(request, env)` directly. For a compiled Effect, import `memoryLayer` from the generated adapter and supply it with `Effect.provide`. Each acquired layer owns its SQLite resources. The Worker exposes compiled service tags and handlers on `worker.application` and adapts live bindings with `worker.fromCloudflareEnv(env)`.
+
+The Node and Bun D1 adapters preserve SELECT order and duplicate columns in `raw()`. Use unique aliases for named results from `all()`. If a DDL statement fails during setup, the environment closes every database opened so far.
 
 With Wrangler, point `--config` at the generated file. Set the account resource IDs for existing namespaces and databases or use Wrangler’s provisioning workflow. Provision the signing key as a secret and apply shortlinks DDL before serving traffic. Builds and tests require no Cloudflare account.
 

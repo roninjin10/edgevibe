@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { DatabaseSync } from "node:sqlite"
 import { Context, Effect } from "effect"
 import shortlinks from "../dist/shortlinks/worker.js"
 import {
@@ -8,7 +9,23 @@ import {
   closeMemoryEnv,
 } from "../dist/shortlinks/memory.mjs"
 import { cache } from "../src/bindings.mjs"
-import { memoryLayer as makeLayer } from "../src/memory.mjs"
+import { memoryEnv as makeEnv, memoryLayer as makeLayer } from "../src/memory.mjs"
+
+test("failed D1 initialization releases all acquired databases exactly once", (t) => {
+  const close = t.mock.method(DatabaseSync.prototype, "close")
+  const bindings = [
+    { kind: "D1", name: "FIRST" },
+    { kind: "D1", name: "SECOND" },
+  ]
+  assert.throws(
+    () => makeEnv(bindings, { ddl: { SECOND: "CREATE TABLE" } }),
+    /incomplete input/,
+  )
+  const closed = close.mock.calls.map((call) => call.this)
+  assert.equal(closed.length, 2)
+  assert.equal(new Set(closed).size, 2)
+  assert.ok(closed.every((db) => !db.isOpen))
+})
 
 test("scoped credential-free Effect layer supplies the compiled Vibe service", async () => {
   const { LINKS } = shortlinks.application

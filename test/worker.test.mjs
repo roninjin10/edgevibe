@@ -37,6 +37,30 @@ test("HEAD preserves status and headers without a body on success or error", asy
   assert.deepEqual(await missing.json(), { error: "Not found" })
 })
 
+test("HEAD cancels a discarded stream without waiting on its producer", async () => {
+  let cancellations = 0
+  const stream = new ReadableStream({
+    cancel() {
+      cancellations++
+      return new Promise(() => {})
+    },
+  })
+  const app = worker([], [{
+    method: "HEAD",
+    path: "/stream",
+    sections: [],
+    raw: true,
+    handle: () => Effect.succeed(new Response(stream, { status: 206 })),
+  }], [])
+  const response = await app.fetch(
+    new Request("http://edge.test/stream", { method: "HEAD" }),
+    {},
+  )
+  assert.equal(response.status, 206)
+  assert.equal(response.body, null)
+  assert.equal(cancellations, 1)
+})
+
 test("PUT decodes route sections and maps typed failures to their status", async () => {
   const item = Schema.Struct({ name: Schema.String })
   const route = {

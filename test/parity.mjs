@@ -87,6 +87,18 @@ try {
         ddl: { ANALYTICS: ddl },
       })
       cleanups.push(() => closeMemoryEnv(env))
+      if (name === "shortlinks") {
+        // Exercise both SQLite drivers, including raw() followed by all().
+        for (const sql of [
+          'SELECT ? AS "2", ? AS "1"',
+          'SELECT ? AS "same", ? AS "same"',
+        ]) {
+          const statement = env.ANALYTICS.prepare(sql).bind(10, 20)
+          assert.deepEqual(await statement.raw(), [[10, 20]])
+          const { results } = await statement.all()
+          assert.equal(Array.isArray(results[0]), false)
+        }
+      }
       envs.push(env)
       handlers.push(worker)
       if (mode === "memory") clients.push((req) => worker.fetch(req, env))

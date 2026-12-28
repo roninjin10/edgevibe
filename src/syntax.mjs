@@ -1,23 +1,13 @@
 import ts from "typescript"
 
 const K = ts.SyntaxKind
+// Slash and slash-equals tokens can start literals in expression position.
 const regexAfter = new Set([
-  "(",
-  "[",
-  "{",
-  "=",
-  "=>",
-  ",",
-  ":",
-  "?",
-  ";",
-  "return",
-  "throw",
-  "case",
-  "!",
-  "&&",
-  "||",
-  "??",
+  "(", "[", "{", ",", ":", "?", ";", "=>",
+  "return", "throw", "yield", "case", "await", "typeof", "void", "delete",
+  "!", "~", "&&", "||", "??", "&", "|", "^",
+  "==", "!=", "===", "!==", "<", "<=", ">", ">=", "in", "instanceof",
+  "+", "-", "*", "**", "/", "%", "<<", ">>", ">>>",
 ])
 export function tokens(source) {
   const scanner = ts.createScanner(
@@ -33,7 +23,14 @@ export function tokens(source) {
     let kind = scanner.scan()
     if (kind === K.EndOfFileToken) break
     const prev = result.at(-1)
-    if (kind === K.SlashToken && (!prev || regexAfter.has(prev.text)))
+    if (
+      (kind === K.SlashToken || kind === K.SlashEqualsToken) &&
+      (!prev ||
+        regexAfter.has(prev.text) ||
+        (prev.kind >= K.FirstAssignment && prev.kind <= K.LastAssignment) ||
+        prev.kind === K.TemplateHead ||
+        prev.kind === K.TemplateMiddle)
+    )
       kind = scanner.reScanSlashToken()
     if (kind === K.CloseBraceToken && templates.at(-1) === braces) {
       templates.pop()
