@@ -106,3 +106,10 @@ try {
 Use a single-worker Asset Vault build for this example. `serve` also runs on Bun. In memory, call `worker.fetch(request, env)` directly. For a compiled Effect, import `memoryLayer` from the generated adapter and supply it with `Effect.provide`. Each acquired layer owns its SQLite resources. The Worker exposes compiled service tags and handlers on `worker.application` and adapts live bindings with `worker.fromCloudflareEnv(env)`.
 
 With Wrangler, point `--config` at the generated file. Set the account resource IDs for existing namespaces and databases or use Wrangler’s provisioning workflow. Provision the signing key as a secret and apply shortlinks DDL before serving traffic. Builds and tests require no Cloudflare account.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](../test/docs.test.mjs#L23)
+<!-- tests e9c5df9bc714388b8360cc6ae212b524507eeb8099f6fb3788a101cbe51e35b9 -->
+<!-- /smithers:examples -->

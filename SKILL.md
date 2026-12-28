@@ -15,3 +15,10 @@ Use Node 26.15.1 and VibeLang 0.0.16. In this checkout run `npm ci` and `node bi
 6. For a change to HTTP behavior, add one assertion to the shared contract and exercise memory, Node, Bun and workerd. Use `edgevibe inspect file.edge` for the measured raw-byte budget and bundle SHA-256.
 
 See the [language reference](docs/language.md) for grammar, service methods and deployment configuration.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](test/docs.test.mjs#L23)
+<!-- tests e9c5df9bc714388b8360cc6ae212b524507eeb8099f6fb3788a101cbe51e35b9 -->
+<!-- /smithers:examples -->

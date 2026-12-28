@@ -52,3 +52,12 @@ node bin/edgevibe.mjs prompt
 A single entry builds to `dist/worker.js`. Multiple entries build into `dist/<stem>/`. Each directory contains the Worker, its type declarations, Wrangler configuration, memory adapter and a manifest with raw size, gzip size and SHA-256. The package can be installed from an `npm pack` tarball.
 
 See the [language guide](docs/language.md), [sandbox measurements](docs/evidence/README.md) and [coding-agent skill](SKILL.md).
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A handler cannot use an undeclared binding. The compiler reports `EV1004`. [Test](test/docs.test.mjs#L23)
+<!-- tests e9c5df9bc714388b8360cc6ae212b524507eeb8099f6fb3788a101cbe51e35b9 -->
+<!-- /smithers:examples -->
+
+[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.
