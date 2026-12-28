@@ -97,12 +97,24 @@ function match(parts, segments) {
 }
 const json = (value, status) => Response.json(value, { status })
 
-export function worker(bindings, routes, crons, application) {
+function internalError(event) {
+  if (event) event.outcome = "unhandled"
+  return json({ error: "Internal server error" }, 500)
+}
+
+// Observers are best effort. Never wait on delivery or replace a handler failure.
+async function notify(observe, event) {
+  try {
+    await observe(event)
+  } catch {}
+}
+
+export function worker(bindings, routes, crons, application, observe) {
   const table = routes
     .map(routeMatcher)
     .sort((a, b) => b.staticCount - a.staticCount)
 
-  async function dispatch(request, env) {
+  async function dispatch(request, env, event) {
     const url = new URL(request.url)
     let segments
     try {
@@ -114,6 +126,7 @@ export function worker(bindings, routes, crons, application) {
       if (route.method !== request.method) continue
       const path = match(route.parts, segments)
       if (!path) continue
+      if (event) event.route = route.method + " " + route.path
       const endpoint = route.endpoint
       const args = []
       try {
@@ -158,18 +171,14 @@ export function worker(bindings, routes, crons, application) {
         },
         onFailure: (error) => {
           const entry = route.errors.find((e) => e.type === error._tag)
-          if (!entry) return json({ error: "Internal server error" }, 500)
+          if (!entry) return internalError(event)
           return json(error, entry.status)
         },
       })
-      try {
-        return await Effect.runPromise(
-          Effect.provide(handled, fromCloudflareEnv(bindings, env)),
-          { signal: request.signal },
-        )
-      } catch {
-        return json({ error: "Internal server error" }, 500)
-      }
+      return Effect.runPromise(
+        Effect.provide(handled, fromCloudflareEnv(bindings, env)),
+        { signal: request.signal },
+      )
     }
     return json({ error: "Not found" }, 404)
   }
@@ -178,8 +187,27 @@ export function worker(bindings, routes, crons, application) {
     application,
     bindings,
     fromCloudflareEnv: (env) => fromCloudflareEnv(bindings, env),
+    withObserver: (callback) =>
+      worker(bindings, routes, crons, application, callback),
     async fetch(request, env) {
-      const response = await dispatch(request, env)
+      const start = observe && performance.now()
+      const event = observe && {
+        type: "fetch",
+        route: "unmatched",
+        outcome: "declared",
+      }
+      let response
+      try {
+        response = await dispatch(request, env, event)
+      } catch {
+        response = internalError(event)
+      }
+      if (event) {
+        if (request.signal?.aborted) event.outcome = "aborted"
+        event.status = response.status
+        event.elapsedMs = performance.now() - start
+        void notify(observe, event)
+      }
       if (request.method !== "HEAD") return response
       // A streaming producer may take arbitrarily long to finish cleanup.
       // The headers are ready even if the stream is already locked or errored.
@@ -187,10 +215,23 @@ export function worker(bindings, routes, crons, application) {
       return new Response(null, response)
     },
     async scheduled(controller, env) {
-      const layer = fromCloudflareEnv(bindings, env)
-      for (const cron of crons)
-        if (cron.schedule === controller.cron)
+      const matching = crons.filter((cron) => cron.schedule === controller.cron)
+      const start = observe && performance.now()
+      let outcome = "unhandled"
+      try {
+        const layer = fromCloudflareEnv(bindings, env)
+        for (const cron of matching)
           await Effect.runPromise(Effect.provide(cron.handle(), layer))
+        outcome = "success"
+      } finally {
+        if (observe && matching.length)
+          void notify(observe, {
+            type: "cron",
+            schedule: matching[0].schedule,
+            outcome,
+            elapsedMs: performance.now() - start,
+          })
+      }
     },
   }
 }

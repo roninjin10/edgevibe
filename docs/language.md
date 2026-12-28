@@ -109,6 +109,28 @@ The Node and Bun D1 adapters preserve SELECT order and duplicate columns in `raw
 
 With Wrangler, point `--config` at the generated file. Set the account resource IDs for existing namespaces and databases or use Wrangler’s provisioning workflow. Provision the signing key as a secret and apply shortlinks DDL before serving traffic. Builds and tests require no Cloudflare account.
 
+## Observing Worker outcomes
+
+The generated Worker emits no events by default. To opt in, import it in a host module and pass the returned Worker to `serve` or export it as your entry point. The original Worker stays unchanged.
+
+```js
+import worker from "./dist/worker.js"
+
+export default worker.withObserver((event) => {
+  console.log(JSON.stringify(event))
+})
+```
+
+Each `fetch` event contains `type`, `route`, `status`, `outcome` and `elapsedMs`. The route is a declared template such as `GET /assets/:digest` or `unmatched`. Timing ends when response headers are ready. Stream delivery and HEAD body cleanup are outside that interval.
+
+- `declared` covers returned responses, tagged errors with declared statuses and normal routing or input rejections.
+- `unhandled` identifies an undeclared failure or exception mapped to a generic 500. Count these separately from intentional 500 responses.
+- `aborted` means the request signal was aborted by the time headers were ready. The status describes the response the Worker produced, even if the client disconnected.
+
+Each matched scheduled dispatch emits one `cron` event with the declared `schedule`, `elapsedMs` and an `outcome` of `success` or `unhandled`. If any matching handler fails, the dispatch still rejects. Unmatched triggers emit nothing.
+
+Events omit request URLs, parameter values, headers, bodies, environment values and error details. Keep the callback short. It runs inline and delivery is best effort. Throws and rejected promises are ignored, and the Worker does not wait for asynchronous delivery. To disable observation, use the original Worker.
+
 ## Tested diagnostic
 
 <!-- smithers:examples -->

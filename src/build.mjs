@@ -344,8 +344,12 @@ export async function compile(file, output) {
       'import type { __EdgeRequirements } from "./' +
         basename(file, ".edge") +
         '.d.vibe.js"',
+      "export type WorkerEvent =",
+      '  | { type: "fetch", route: string, outcome: "declared" | "unhandled" | "aborted", status: number, elapsedMs: number }',
+      '  | { type: "cron", schedule: string, outcome: "success" | "unhandled", elapsedMs: number }',
       "declare const worker: {",
       "  application: " + appType,
+      "  withObserver(callback: (event: WorkerEvent) => void): typeof worker",
       "  fromCloudflareEnv(env: Record<string,unknown>): Layer.Layer<__EdgeRequirements>",
       "  fetch(request: Request, env: Record<string,unknown>): Promise<Response>",
       "  scheduled(event: {cron:string}, env: Record<string,unknown>): Promise<void>",

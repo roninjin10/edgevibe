@@ -19,13 +19,22 @@ import fs from "node:fs"
 import worker from "./dist/worker.js"
 import { memoryEnv } from "./dist/memory.mjs"
 const env=memoryEnv({vars:{SIGNING_KEY:"consumer-test"}})
-const response=await worker.fetch(new Request("https://edge.test/assets/absent"),env)
+const events=[]
+const observed=worker.withObserver(event=>events.push(event))
+const response=await observed.fetch(new Request("https://edge.test/assets/absent"),env)
 assert.equal(response.status,404)
+assert.equal(events.length,1)
+assert.equal(events[0].route,"GET /assets/:digest")
+assert.equal(events[0].outcome,"declared")
 assert.deepEqual(JSON.parse(fs.readFileSync("report.json")).size,JSON.parse(fs.readFileSync("dist/manifest.json")).size)
 JS
 cat >consumer.ts <<'TS'
 import worker from "./dist/worker.js"
 import { Effect } from "effect"
+export const observed = worker.withObserver(event=>{
+  const label:string = event.type==="fetch" ? event.route : event.schedule
+  console.log(label,event.outcome,event.elapsedMs)
+})
 const program = Effect.flatMap(worker.application.OBJECTS,bucket=>bucket.get("key"))
 // @ts-expect-error R2 keys must be strings
 export const invalid = Effect.flatMap(worker.application.OBJECTS,bucket=>bucket.get(123))
