@@ -30,9 +30,10 @@ node test/parity.mjs memory
 node test/parity.mjs node
 bun test/parity.mjs bun
 node test/parity.mjs workerd
+node test/summarize.mjs
 ```
 
-`npm test` builds both examples. The four contract runners load those same bytes. The workerd run launches Miniflare, initializes D1, writes KV entries and R2 objects, streams binary data back and dispatches a scheduled event. All test data and credentials are local fixtures.
+`npm test` builds both examples. The four contract runners each dispatch 15 requests against those same bytes. The summary checks each runtime name, request count, current Worker digest and the median of the seven fresh in-memory runs. The archived sandbox measurements cover the earlier 12-request contract. The workerd run launches Miniflare, initializes D1, writes KV entries and R2 objects, streams binary data back and dispatches a scheduled event. All test data and credentials are local fixtures.
 
 | Example | Requests and storage |
 | --- | --- |

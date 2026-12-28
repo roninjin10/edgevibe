@@ -6,8 +6,6 @@ export const ddlPath = new URL(
   "../examples/migrations/0001_shortlinks.sql",
   import.meta.url,
 )
-const call = (client, path, options = {}) =>
-  client(new Request("http://edge.test" + path, options))
 const body = (method, value) => ({
   method,
   headers: { "content-type": "application/json" },
@@ -22,6 +20,11 @@ async function expectJSON(response, status, value) {
 // Every backend receives the same requests and assertions, including actual
 // binary bytes, response headers, typed failures and persistent state changes.
 export async function contract(short, vault) {
+  let requests = 0
+  function call(client, path, options = {}) {
+    requests++
+    return client(new Request("http://edge.test" + path, options))
+  }
   const link = { id: "manual", url: "https://example.org/guide" }
   await expectJSON(await call(short, "/s/missing"), 404, {
     _tag: "Missing",
@@ -100,5 +103,5 @@ export async function contract(short, vault) {
     413,
     { _tag: "TooLarge", limit: 65536 },
   )
-  return { requests: 15, digest }
+  return { requests, digest }
 }

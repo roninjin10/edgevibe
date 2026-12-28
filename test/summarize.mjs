@@ -1,17 +1,10 @@
-import assert from "node:assert/strict"
+import { checkMeasurements, runtimes } from "./measurements.mjs"
 import { readFileSync, writeFileSync } from "node:fs"
-const records = ["memory", "node", "bun", "workerd"].map((name) =>
+const records = runtimes.map((name) =>
   JSON.parse(readFileSync("dist/evidence/" + name + ".json", "utf8")),
 )
 const [memory, , , workerd] = records
-for (const record of records) {
-  assert.deepEqual(
-    record.bundles,
-    memory.bundles,
-    "Every runtime must use the same Worker bytes",
-  )
-  assert.equal(record.requests, memory.requests)
-}
+checkMeasurements(records, (name) => readFileSync(`dist/${name}/worker.js`))
 const workerInfo = JSON.parse(
   readFileSync("node_modules/miniflare/package.json", "utf8"),
 )
@@ -71,7 +64,7 @@ const lines = [
       " |",
   ),
   "",
-  "Seven further in-process contracts each started with fresh KV, R2 and SQLite stores in the initialized process. Median for all 12 requests was " +
+  "Seven further in-process contracts each started with fresh KV, R2 and SQLite stores in the initialized process. Median for all " + memory.requests + " requests was " +
     memory.timingMs.freshMemoryContractMedian +
     " ms. The memory JSON includes every sample.",
   "",
